@@ -8,36 +8,52 @@ namespace Baudwork.App.Views;
 
 public sealed class DxPage : PageBase
 {
-    private readonly TextBox _call = Ui.Input(null, "K1ABC");
-    private readonly TextBox _freq = Ui.Input("14.074");
-    private readonly TextBox _comment = Ui.Input(null, "strong into the Pacific");
-    private readonly TextBox _host = Ui.Input();
-    private readonly TextBox _port = Ui.Input();
-    private readonly TextBox _login = Ui.Input();
-    private readonly ComboBox _auto = Ui.Select(["On", "Off"], 0);
-    private readonly ComboBox _mode;
-    private readonly StackPanel _rows = new() { Spacing = 0 };
-    private readonly TextBlock _stored = Ui.Mono("", 10);
-    private readonly TextBlock _feedStatus = Ui.Mono("", 10.5);
+    private TextBox _call = null!;
+    private TextBox _freq = null!;
+    private TextBox _comment = null!;
+    private TextBox _host = null!;
+    private TextBox _port = null!;
+    private TextBox _login = null!;
+    private ComboBox _auto = null!;
+    private ComboBox _mode = null!;
+    private StackPanel _rows = null!;
+    private TextBlock _stored = null!;
+    private TextBlock _feedStatus = null!;
     private Button _connect = null!;
     private readonly List<(Band Band, Canvas Canvas)> _strips = [];
 
-    public DxPage(WorkbenchViewModel vm) : base(vm)
+    public DxPage(WorkbenchViewModel vm) : base(vm) => Rebuild();
+
+    /// <summary>
+    /// Created per build: controls cached from a previous build are still
+    /// parented by the discarded tree and cannot be added again.
+    /// </summary>
+    private void CreateControls()
     {
+        _call = Ui.Input(null, "K1ABC");
+        _freq = Ui.Input("14.074");
+        _comment = Ui.Input(null, "strong into the Pacific");
+        _host = Ui.Input();
+        _port = Ui.Input();
+        _login = Ui.Input();
+        _auto = Ui.Select(["On", "Off"], 0);
         _mode = Ui.Select(ModeCatalog.Infos.Where(m => m.Family != Core.Modes.ModeFamily.Picture)
             .Select(m => m.Name).ToList(), 0);
+        _stored = Ui.Mono("", 10);
+        _feedStatus = Ui.Mono("", 10.5);
+
         _call.TextChanged += (_, _) => _call.Text = (_call.Text ?? "").ToUpperInvariant();
-        _host.Text = vm.DxFeed.Host;
-        _port.Text = vm.DxFeed.Port.ToString();
-        _login.Text = string.IsNullOrWhiteSpace(vm.DxFeed.LoginCallsign)
-            ? vm.Prefs.Callsign
-            : vm.DxFeed.LoginCallsign;
-        _auto.SelectedIndex = vm.DxFeed.AutoReconnect ? 0 : 1;
-        Rebuild();
+        _host.Text = Vm.DxFeed.Host;
+        _port.Text = Vm.DxFeed.Port.ToString();
+        _login.Text = string.IsNullOrWhiteSpace(Vm.DxFeed.LoginCallsign)
+            ? Vm.Prefs.Callsign
+            : Vm.DxFeed.LoginCallsign;
+        _auto.SelectedIndex = Vm.DxFeed.AutoReconnect ? 0 : 1;
     }
 
     protected override void Build()
     {
+        CreateControls();
         PageStack.Children.Add(BuildHeader());
         PageStack.Children.Add(BuildInfo());
         PageStack.Children.Add(BuildForm());
@@ -152,11 +168,13 @@ public sealed class DxPage : PageBase
 
     private Control BuildTable()
     {
+        _rows = new StackPanel { Spacing = 0 };
         return Ui.Card(Ui.V(8, Ui.SectionHeader("Spots"), _rows), "tableCard");
     }
 
     private Control BuildBandMap()
     {
+        _strips.Clear();
         var stack = new StackPanel { Spacing = 4 };
         foreach (var band in BandPlan.Bands)
         {

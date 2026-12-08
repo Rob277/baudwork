@@ -10,7 +10,7 @@ using Baudwork.Core.Radio;
 
 namespace Baudwork.App;
 
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private sealed record NavItem(string Label, Page Page, string? Anchor);
 

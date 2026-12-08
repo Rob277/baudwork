@@ -50,7 +50,35 @@ public sealed class AudioEngine : IDisposable
 
     public event Action<string?>? MonitorStopped;
 
-    public static IReadOnlyList<AudioDeviceInfo> Devices()
+    private static readonly object DeviceCacheGate = new();
+    private static IReadOnlyList<AudioDeviceInfo> _deviceCache = Array.Empty<AudioDeviceInfo>();
+    private static long _deviceCacheAt;
+    private static bool _deviceCacheValid;
+    private static readonly TimeSpan DeviceCacheLifetime = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Active capture and render endpoints. Enumerating WASAPI endpoints costs
+    /// about a second, so the list is cached: the diagnostics page and the audio
+    /// panel both ask for it on every refresh, and doing that uncached stalled
+    /// the UI thread. Pass <paramref name="fresh"/> to force a rescan.
+    /// </summary>
+    public static IReadOnlyList<AudioDeviceInfo> Devices(bool fresh = false)
+    {
+        lock (DeviceCacheGate)
+        {
+            if (!fresh && _deviceCacheValid)
+            {
+                var age = TimeSpan.FromMilliseconds(Environment.TickCount64 - _deviceCacheAt);
+                if (age >= TimeSpan.Zero && age < DeviceCacheLifetime) return _deviceCache;
+            }
+            _deviceCache = EnumerateDevices();
+            _deviceCacheAt = Environment.TickCount64;
+            _deviceCacheValid = true;
+            return _deviceCache;
+        }
+    }
+
+    private static IReadOnlyList<AudioDeviceInfo> EnumerateDevices()
     {
         var list = new List<AudioDeviceInfo>();
         try

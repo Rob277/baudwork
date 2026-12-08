@@ -23,34 +23,41 @@ public sealed class RigPage : PageBase
         "Simulated (no radio)", "Kenwood / Elecraft", "Yaesu", "Icom CI-V (not supported)", "rigctld TCP",
     ];
 
-    private readonly TextBox _name;
-    private readonly ComboBox _cat;
-    private readonly TextBox _port;
-    private readonly ComboBox _baud;
-    private readonly TextBox _tcpHost;
-    private readonly TextBox _tcpPort;
-    private readonly TextBox _poll;
-    private readonly TextBox _lead;
-    private readonly Button _read;
-    private readonly TextBlock _linkState;
-    private readonly TextBlock _message;
-    private readonly Button _connect;
-    private readonly Button _disconnect;
-    private readonly Button _send;
-    private readonly Button _test;
+    private TextBox _name = null!;
+    private ComboBox _cat = null!;
+    private TextBox _port = null!;
+    private ComboBox _baud = null!;
+    private TextBox _tcpHost = null!;
+    private TextBox _tcpPort = null!;
+    private TextBox _poll = null!;
+    private TextBox _lead = null!;
+    private Button _read = null!;
+    private TextBlock _linkState = null!;
+    private TextBlock _message = null!;
+    private Button _connect = null!;
+    private Button _disconnect = null!;
+    private Button _send = null!;
+    private Button _test = null!;
     private readonly List<(PttMethod Method, Button Button)> _ptt = [];
-    private readonly WrapPanel _pttGrid = new() { Orientation = Orientation.Horizontal };
+    private WrapPanel _pttGrid = null!;
     private bool _updating;
 
-    public RigPage(WorkbenchViewModel vm) : base(vm)
+    public RigPage(WorkbenchViewModel vm) : base(vm) => Rebuild();
+
+    /// <summary>
+    /// Built per page build. Controls kept from a previous build are still
+    /// parented by the discarded tree, so reusing them throws when the page is
+    /// rebuilt.
+    /// </summary>
+    private void CreateControls()
     {
-        _name = Ui.Input(vm.Rig.Name);
-        _port = Ui.Input(vm.Rig.Port);
-        _tcpHost = Ui.Input(vm.Rig.TcpHost);
-        _tcpPort = Ui.Input(vm.Rig.TcpPort.ToString());
-        _poll = Ui.Input(vm.Rig.PollMs.ToString());
-        _lead = Ui.Input(vm.Rig.PttLeadMs.ToString());
-        _cat = Ui.Select(CatNames, CatIndex(vm.Rig.Cat), index =>
+        _name = Ui.Input(Vm.Rig.Name);
+        _port = Ui.Input(Vm.Rig.Port);
+        _tcpHost = Ui.Input(Vm.Rig.TcpHost);
+        _tcpPort = Ui.Input(Vm.Rig.TcpPort.ToString());
+        _poll = Ui.Input(Vm.Rig.PollMs.ToString());
+        _lead = Ui.Input(Vm.Rig.PttLeadMs.ToString());
+        _cat = Ui.Select(CatNames, CatIndex(Vm.Rig.Cat), index =>
         {
             if (_updating) return;
             Vm.UpdateRig(r => r.Cat = index switch
@@ -63,7 +70,7 @@ public sealed class RigPage : PageBase
             });
         });
         _baud = Ui.Select(["4800", "9600", "19200", "38400", "57600", "115200"],
-            Math.Max(0, Array.IndexOf(new[] { 4800, 9600, 19200, 38400, 57600, 115200 }, vm.Rig.Baud)),
+            Math.Max(0, Array.IndexOf(new[] { 4800, 9600, 19200, 38400, 57600, 115200 }, Vm.Rig.Baud)),
             index => { if (!_updating) Vm.UpdateRig(r => r.Baud = new[] { 4800, 9600, 19200, 38400, 57600, 115200 }[index]); });
 
         _name.TextChanged += (_, _) => { if (!_updating) Vm.UpdateRig(r => r.Name = _name.Text ?? ""); };
@@ -84,7 +91,6 @@ public sealed class RigPage : PageBase
             if (Vm.PttTesting) Vm.StopTransmit();
             else await Vm.TestPttAsync();
         });
-        Rebuild();
     }
 
     private static int CatIndex(CatProtocol protocol) => protocol switch
@@ -98,6 +104,7 @@ public sealed class RigPage : PageBase
 
     protected override void Build()
     {
+        CreateControls();
         PageStack.Children.Add(BuildHeader());
         PageStack.Children.Add(BuildControl());
         PageStack.Children.Add(BuildPtt());
@@ -150,6 +157,8 @@ public sealed class RigPage : PageBase
 
     private Control BuildPtt()
     {
+        _ptt.Clear();
+        _pttGrid = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var (method, label, blurb) in PttMethods)
         {
             var button = new Button

@@ -20,15 +20,19 @@ public sealed class ModesPage : PageBase
         (ModeFamily.Picture, "Picture (extra)", "SSTV, outside the data-mode list but fully implemented here."),
     ];
 
-    private readonly StackPanel _body = new() { Spacing = 12 };
-    private readonly TextBox _search;
+    private StackPanel _body = null!;
+    private TextBox _search = null!;
     private readonly List<(ModeFamily? Family, Button Button)> _chips = [];
-    private readonly TextBlock _count = Ui.Mono("", 10);
+    private TextBlock _count = null!;
     private ModeFamily? _family;
     private string _lastMode = "";
 
-    public ModesPage(WorkbenchViewModel vm) : base(vm)
+    public ModesPage(WorkbenchViewModel vm) : base(vm) => Rebuild();
+
+    protected override void Build()
     {
+        // Created per build; a control cached from the previous build is still
+        // parented by the discarded tree and cannot be added again.
         _search = Ui.Input(null, "Search modes, e.g. Olivia or FT8");
         _search.Width = 300;
         _search.MinHeight = 34;
@@ -36,11 +40,9 @@ public sealed class ModesPage : PageBase
         _search.VerticalAlignment = VerticalAlignment.Top;
         _search.Margin = new Thickness(0, 9, 0, 0);
         _search.TextChanged += (_, _) => Refresh();
-        Rebuild();
-    }
+        _count = Ui.Mono("", 10);
+        _chips.Clear();
 
-    protected override void Build()
-    {
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var left = Ui.V(3,
             Ui.T("MODE CATALOGUE", "eyebrow"),
@@ -63,6 +65,7 @@ public sealed class ModesPage : PageBase
         Grid.SetColumn(_count, 1);
         chipRow.Children.Add(_count);
         PageStack.Children.Add(chipRow);
+        _body = new StackPanel { Spacing = 12 };
         PageStack.Children.Add(_body);
     }
 

@@ -37,6 +37,11 @@ dotnet run --project src/Baudwork.App -- --screenshot "$PWD/home.png" --page hom
 `--page` accepts `home`, `modes`, `operate`, `log`, `dx`, `rig`, `tools`,
 `diagnostics` or `setup`.
 
+`--selftest` raises real click events on every navigation entry, rebuilds every
+page twice, and writes timings plus any exception to `baudwork-selftest.log`
+beside the executable. It is the quickest way to check that no page throws when
+it is rebuilt, which is what `ResetAsync` and a mode change do.
+
 ## What the app includes
 
 - **Dashboard** — current dial, station status, recent contacts, bookmarks and

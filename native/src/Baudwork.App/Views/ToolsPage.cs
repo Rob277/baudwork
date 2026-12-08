@@ -17,22 +17,12 @@ public sealed class ToolsPage : PageBase
         ("fft", "FFT analyser", "The same spectrum the waterfall uses."),
     ];
 
-    private readonly StackPanel _host = new() { Spacing = 14 };
-    private readonly TextBox _macroCall = Ui.Input(null, "Target call");
+    private StackPanel _host = null!;
     private readonly List<(string Id, Button Button)> _tabs = [];
     private string _section = "macros";
     private FftControl? _fft;
 
-    public ToolsPage(WorkbenchViewModel vm) : base(vm)
-    {
-        _macroCall.Width = 130;
-        _macroCall.TextChanged += (_, _) =>
-        {
-            var upper = (_macroCall.Text ?? "").ToUpperInvariant();
-            if (upper != _macroCall.Text) _macroCall.Text = upper;
-        };
-        Rebuild();
-    }
+    public ToolsPage(WorkbenchViewModel vm) : base(vm) => Rebuild();
 
     protected override void Build()
     {
@@ -42,6 +32,7 @@ public sealed class ToolsPage : PageBase
             Ui.T("Macros, keying, a CW reader, a signal generator and a live FFT. Nothing here changes your log.", "lede")));
 
         var tabs = new WrapPanel { Orientation = Orientation.Horizontal };
+        _tabs.Clear();
         foreach (var (id, label, _) in Sections)
         {
             var button = Ui.B(label, () => ShowSection(id), "chip");
@@ -50,6 +41,7 @@ public sealed class ToolsPage : PageBase
             tabs.Children.Add(button);
         }
         PageStack.Children.Add(tabs);
+        _host = new StackPanel { Spacing = 14 };
         PageStack.Children.Add(_host);
         ShowSection(_section);
     }
@@ -73,6 +65,16 @@ public sealed class ToolsPage : PageBase
 
     private Control BuildMacros()
     {
+        // Built fresh on every visit: a control kept in a field cannot be added
+        // to a second card, because the discarded card still parents it.
+        var macroCall = Ui.Input(null, "Target call");
+        macroCall.Width = 130;
+        macroCall.TextChanged += (_, _) =>
+        {
+            var upper = (macroCall.Text ?? "").ToUpperInvariant();
+            if (upper != macroCall.Text) macroCall.Text = upper;
+        };
+
         var list = new StackPanel { Spacing = 6 };
         foreach (var macro in Vm.Macros)
         {
@@ -90,7 +92,7 @@ public sealed class ToolsPage : PageBase
                 Vm.MarkChanged();
             };
             var send = Ui.B("Send", () => _ = Vm.TransmitAsync(
-                MacroText.Expand(macro.Text, Vm.Prefs, _macroCall.Text ?? "")));
+                MacroText.Expand(macro.Text, Vm.Prefs, macroCall.Text ?? "")));
             send.IsEnabled = Vm.HasModem;
             var remove = Ui.B("Delete", () =>
             {
@@ -125,7 +127,7 @@ public sealed class ToolsPage : PageBase
         var note = Ui.T("Sending uses the current mode. With no modem the button stays disabled rather than " +
                         "sending a placeholder waveform.", "hint");
         var card = Ui.Card(Ui.V(12,
-            Ui.SectionHeader("Macros", Ui.H(8, _macroCall, Ui.Tag($"{Vm.Macros.Count} saved"))),
+            Ui.SectionHeader("Macros", Ui.H(8, macroCall, Ui.Tag($"{Vm.Macros.Count} saved"))),
             list,
             Ui.H(8, add, note)));
         return card;

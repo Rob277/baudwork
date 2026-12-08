@@ -11,20 +11,23 @@ namespace Baudwork.App.Views;
 
 public sealed class LogPage : PageBase
 {
-    private readonly TextBox _call;
-    private readonly TextBox _rstSent;
-    private readonly TextBox _rstRcvd;
-    private readonly TextBox _name;
-    private readonly TextBox _grid;
-    private readonly TextBox _notes;
-    private readonly TextBox _query;
-    private readonly ComboBox _bandFilter;
-    private readonly ComboBox _modeFilter;
-    private readonly StackPanel _rows = new() { Spacing = 0 };
-    private readonly TextBlock _title;
-    private readonly TextBlock _shown;
+    private TextBox _call = null!;
+    private TextBox _rstSent = null!;
+    private TextBox _rstRcvd = null!;
+    private TextBox _name = null!;
+    private TextBox _grid = null!;
+    private TextBox _notes = null!;
+    private TextBox _query = null!;
+    private ComboBox _bandFilter = null!;
+    private ComboBox _modeFilter = null!;
+    private StackPanel _rows = null!;
+    private TextBlock _title = null!;
+    private TextBlock _shown = null!;
 
-    public LogPage(WorkbenchViewModel vm) : base(vm)
+    public LogPage(WorkbenchViewModel vm) : base(vm) => Rebuild();
+
+    /// <summary>Created per build so a rebuild never re-adds a parented control.</summary>
+    private void CreateControls()
     {
         _call = Ui.Input(null, "N0CALL");
         _rstSent = Ui.Input("599");
@@ -38,11 +41,11 @@ public sealed class LogPage : PageBase
         _bandFilter = Ui.Select(["All bands", .. BandPlan.Bands.Select(b => b.Name)], 0, _ => FillTable());
         _modeFilter = Ui.Select(["All modes", .. ModeCatalog.Infos.Where(m => m.Family != ModeFamily.Picture).Select(m => m.Name)], 0, _ => FillTable());
         _query.TextChanged += (_, _) => FillTable();
-        Rebuild();
     }
 
     protected override void Build()
     {
+        CreateControls();
         PageStack.Children.Add(BuildHeader());
         PageStack.Children.Add(BuildForm());
         PageStack.Children.Add(BuildFilters());
@@ -122,6 +125,7 @@ public sealed class LogPage : PageBase
 
     private Control BuildTable()
     {
+        _rows = new StackPanel { Spacing = 0 };
         var card = Ui.Card(_rows, "tableCard");
         RegisterAnchor("log-table", card);
         return card;
