@@ -1,0 +1,7 @@
+bin/
+obj/
+*.user
+TestResults/
+artifacts/
+*.pfx
+*.p12

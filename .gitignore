@@ -1,0 +1,36 @@
+# --- Dependencies and web build output ---
+node_modules/
+dist/
+
+# --- .NET build output ---
+**/bin/
+**/obj/
+**/publish/
+**/TestResults/
+*.user
+.vs/
+
+# --- Release artifacts: rebuild with scripts/package-*.ps1 ---
+native/artifacts/
+
+# --- Signing material: never commit keys ---
+*.pfx
+*.p12
+*.snk
+*.cer
+
+# --- Vendored ft8_lib: keep the sources we compile, drop upstream test data (23 MB) ---
+native/third_party/ft8_lib/test/
+
+# --- Local scratch and screenshots ---
+*.png
+!native/installer/Assets/*.png
+!docs/**/*.png
+*.log
+*.tmp
+.DS_Store
+
+# --- Tool state ---
+.freebuff/
+.env
+.env.*

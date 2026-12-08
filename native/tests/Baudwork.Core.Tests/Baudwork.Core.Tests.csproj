@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Baudwork.Core\Baudwork.Core.csproj" />
+    <ProjectReference Include="..\Baudwork.Core.NoNativeProbe\Baudwork.Core.NoNativeProbe.csproj"
+                      ReferenceOutputAssembly="false" />
+    <None Include="..\..\libs\ft8.dll" Link="ft8.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CopyNoNativeProbe" AfterTargets="Build">
+    <ItemGroup>
+      <NoNativeProbeFiles Include="$(MSBuildProjectDirectory)\..\Baudwork.Core.NoNativeProbe\bin\$(Configuration)\$(TargetFramework)\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(NoNativeProbeFiles)"
+          DestinationFolder="$(OutDir)no-native\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
